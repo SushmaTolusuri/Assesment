@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Cleaning Tool</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    /* Reduce the width of the progress bar container by roughly 3x */
+    .progress-container {
+      width: 33%;
+      margin: 20px auto;
+    }
+    .card-benefit {
+      min-height: 150px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container my-5">
+    <!-- Hero Section -->
+    <div class="p-5 mb-4 bg-light rounded-3 text-center">
+      <h1 class="display-4 fw-bold">Welcome to the Data Cleaning Tool</h1>
+      <p class="fs-5">Prepare and clean your datasets quickly and easily.</p>
+      <button id="showUploadForm" class="btn btn-primary btn-lg">Upload a Dataset</button>
+    </div>
+
+    <!-- Upload Section (hidden initially) -->
+    <div id="uploadSection" class="d-none">
+      <div class="card mb-4">
+        <div class="card-body">
+          <h5 class="card-title">Upload Your Dataset</h5>
+          <form id="uploadForm" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="dataset" class="form-label">Select your dataset</label>
+              <input class="form-control" type="file" id="dataset" name="dataset" accept=".csv,.json,.xlsx" required>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-success">Upload</button>
+              <button type="button" id="removeFile" class="btn btn-danger">Remove Dataset</button>
+            </div>
+          </form>
+          <!-- Loader with Progress Bar and Timer -->
+          <div class="loader mt-3" style="display:none;">
+            <div class="progress-container">
+              <div class="progress">
+                <div id="progressBar" class="progress-bar" role="progressbar" style="width: 0%">0%</div>
+              </div>
+            </div>
+            <p class="mt-2 text-center">Upload Time: <span id="uploadTime">0</span> seconds</p>
+          </div>
+          <!-- Error Message -->
+          <div id="errorMessage" class="alert alert-danger mt-3 d-none"></div>
+          <!-- Proceed Button (appears after successful upload) -->
+          <div id="proceedSection" class="mt-3 d-none text-center">
+            <a href="{% url 'cleaner:overview' %}" class="btn btn-primary">View Dataset Overview</a>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Accepted Formats List -->
+      <div class="mb-5">
+        <h5>Accepted Formats:</h5>
+        <ul>
+          <li>JSON</li>
+          <li>CSV</li>
+          <li>XLSX</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Benefits Cards -->
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <div class="card card-benefit">
+          <div class="card-body">
+            <h5 class="card-title">Handle Missing Values Like a Pro</h5>
+            <p class="card-text">Quickly identify and remedy missing data with intuitive imputation and removal options.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <div class="card card-benefit">
+          <div class="card-body">
+            <h5 class="card-title">Remove Duplicated Records in a Split Second</h5>
+            <p class="card-text">Effortlessly detect and delete duplicate entries, keeping your dataset pristine.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <div class="card card-benefit">
+          <div class="card-body">
+            <h5 class="card-title">Handle Outliers and Inconsistent Data Types</h5>
+            <p class="card-text">Quickly pinpoint outliers and resolve data type inconsistencies to ensure data integrity.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS and dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.min.js"></script>
+  <!-- jQuery for simplicity -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script>
+    $(document).ready(function(){
+      // Show upload section when the hero button is clicked
+      $('#showUploadForm').click(function(){
+        $('#uploadSection').removeClass('d-none');
+        $(this).prop('disabled', true);
+      });
+
+      // Remove dataset button clears the file input
+      $('#removeFile').click(function(){
+        $('#dataset').val('');
+      });
+
+      $('#uploadForm').on('submit', function(e){
+        e.preventDefault();
+        var formData = new FormData(this);
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '{% url "cleaner:upload_dataset" %}', true);
+        var startTime = new Date().getTime();
+        $('.loader').show();
+        $('#errorMessage').addClass('d-none').text('');
+        
+        xhr.upload.addEventListener('progress', function(e) {
+          if (e.lengthComputable) {
+            var percentComplete = Math.round((e.loaded / e.total) * 100);
+            $('#progressBar').css('width', percentComplete + '%').text(percentComplete + '%');
+          }
+        });
+        
+        xhr.onreadystatechange = function() {
+          if (xhr.readyState === XMLHttpRequest.DONE) {
+            var endTime = new Date().getTime();
+            var uploadDuration = ((endTime - startTime) / 1000).toFixed(2);
+            $('#uploadTime').text(uploadDuration);
+            
+            if (xhr.status === 200) {
+              $('#proceedSection').removeClass('d-none');
+            } else {
+              var response = JSON.parse(xhr.responseText);
+              $('#errorMessage').removeClass('d-none').text(response.error);
+            }
+          }
+        };
+        
+        xhr.send(formData);
+      });
+    });
+  </script>
+</body>
+</html>
+
+
+
+

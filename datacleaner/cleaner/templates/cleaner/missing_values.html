@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Missing Values Analysis - Data Cleaning Tool</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Select2 CSS -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+  <style>
+    .time-card {
+      margin-bottom: 20px;
+    }
+    /* Optional: Adjust Select2 styling to better integrate with Bootstrap 5 */
+    .select2-container--default .select2-selection--multiple {
+      height: auto;
+      min-height: calc(1.5em + .75rem + 2px);
+      padding: .375rem .75rem;
+      border: 1px solid #ced4da;
+      border-radius: .25rem;
+    }
+    .select2-container--default .select2-selection--multiple .select2-selection__choice {
+      color: #fff;
+      background-color: #0d6efd;
+      border: none;
+      padding: 0 .5em;
+      margin-top: .25rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container my-5">
+    <h1 class="mb-4">Missing Values Analysis</h1>
+
+    <!-- Total Time Card -->
+    <div class="card time-card">
+      <div class="card-body">
+        <h5 class="card-title">Total Time Spent in Missing Values Step</h5>
+        <p class="card-text">Total Time: {{ total_missing_time }} seconds</p>
+      </div>
+    </div>
+
+    <!-- Display error or success messages -->
+    {% if error %}
+      <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+    {% if message %}
+      <div class="alert alert-success">{{ message }}</div>
+    {% endif %}
+
+    <!-- Table: Missing Values per Column -->
+    <h5>Missing Values per Column:</h5>
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>Column</th>
+          <th>Missing Count</th>
+          <th>Missing Percentage (%)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in missing_info %}
+          <tr>
+            <td>{{ item.column }}</td>
+            <td>{{ item.missing_count }}</td>
+            <td>{{ item.missing_percent }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- Form to Manage Missing Values -->
+    <h5 class="mt-4">Manage Missing Values:</h5>
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label for="columns" class="form-label">Select Column(s)</label>
+        <!-- Use Select2 for tag-style multi-select -->
+        <select class="form-select select2" name="columns" id="columns" multiple required>
+          {% for item in missing_info %}
+            <option value="{{ item.column }}">{{ item.column }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Select Action</label>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="action" value="drop_column" id="drop_column" required>
+          <label class="form-check-label" for="drop_column">Drop Column</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="action" value="impute_mean" id="impute_mean">
+          <label class="form-check-label" for="impute_mean">Impute with Mean</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="action" value="impute_median" id="impute_median">
+          <label class="form-check-label" for="impute_median">Impute with Median</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="action" value="drop_rows" id="drop_rows">
+          <label class="form-check-label" for="drop_rows">Drop Rows with Missing Values</label>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Apply Action</button>
+    </form>
+
+    <!-- Save and Proceed Button -->
+    <div class="mt-4">
+      <a href="{% url 'cleaner:duplicates' %}" class="btn btn-success">Save and Proceed to Duplicate Handling</a>
+    </div>
+  </div>
+
+  <!-- jQuery (required for Select2) -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <!-- Bootstrap JS and dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.min.js"></script>
+  <!-- Select2 JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+  <script>
+    $(document).ready(function() {
+      // Initialize Select2 on the multi-select dropdown for tag style display.
+      $('#columns').select2({
+        placeholder: "Select columns",
+        allowClear: true,
+        width: '100%'
+      });
+    });
+  </script>
+</body>
+</html>
